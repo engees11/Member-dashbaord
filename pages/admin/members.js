@@ -5,6 +5,7 @@ import StatusTimeline from '../../components/StatusTimeline';
 import MemberForm from '../../components/MemberForm';
 import { fmtDate } from '../../lib/format';
 import Avatar from '../../components/Avatar';
+import { welcomeCheck, welcomeName } from '../../lib/welcome';
 import { fmtAadhaar } from '../../lib/validators';
 import PhotoViewer from '../../components/PhotoViewer';
 import { sortMembers, applyAddedFilter, isUnseen, matchesSearch, paginate, PAGE_SIZES } from '../../lib/memberFilters';
@@ -68,6 +69,46 @@ export default function MembersList() {
 
     const [sort, setSort] = useState('latest');
     const [added, setAdded] = useState('any');
+    // welcome message (WhatsApp): the settings, the question that opens after Approve or on the button, and the answer from the server
+    const [welcomeCfg, setWelcomeCfg] = useState(null); // { session, from, templateReady }
+    const [welcomeAsk, setWelcomeAsk] = useState(null); // { member, resend, fromApprove }
+    const [welcomeBusy, setWelcomeBusy] = useState(false);
+    const [welcomeErr, setWelcomeErr] = useState('');
+    useEffect(() => {
+        (async () => {
+            try {
+                const r = await fetch('/api/welcome-settings', { headers: { Authorization: `Bearer ${token()}` } });
+                const d = await r.json();
+                if (d && d.success) setWelcomeCfg(d);
+            } catch { /* the welcome part simply stays hidden */ }
+        })();
+    }, []);
+    const welcomeOn = !!(welcomeCfg && welcomeCfg.templateReady);
+    const sendWelcome = async () => {
+        if (!welcomeAsk || welcomeBusy) return;
+        const m = welcomeAsk.member;
+        setWelcomeBusy(true);
+        setWelcomeErr('');
+        try {
+            const r = await fetch('/api/send-welcome', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` }, body: JSON.stringify({ id: m.id, resend: welcomeAsk.resend === true }) });
+            const d = await r.json();
+            if (d.success) {
+                const done = { welcome_status: 'sent', welcome_sent_at: d.sentAt, welcome_sent_by: d.sentBy, welcome_error: null };
+                setMembers((list) => list.map((x) => (x.id === m.id ? { ...x, ...done } : x)));
+                setSelected((cur) => (cur && cur.id === m.id ? { ...cur, ...done } : cur));
+                setWelcomeAsk(null);
+            } else {
+                setWelcomeErr(d.message || 'The welcome message could not be sent.');
+                if (d.code === 'send_failed') {
+                    setMembers((list) => list.map((x) => (x.id === m.id ? { ...x, welcome_status: x.welcome_status === 'sent' ? 'sent' : 'failed', welcome_error: d.message } : x)));
+                    setSelected((cur) => (cur && cur.id === m.id ? { ...cur, welcome_status: cur.welcome_status === 'sent' ? 'sent' : 'failed', welcome_error: d.message } : cur));
+                }
+            }
+        } catch {
+            setWelcomeErr('Network error. The welcome message was not sent.');
+        }
+        setWelcomeBusy(false);
+    };
     const [viewPhoto, setViewPhoto] = useState(false); // the big photo of the open member
     useEffect(() => { setViewPhoto(false); }, [selected ? selected.id : null]);
     const [page, setPage] = useState(1);
@@ -174,7 +215,13 @@ export default function MembersList() {
             });
             const data = await res.json();
             if (data.success) {
+                const was = selected && selected.id === id ? selected : members.find((x) => x.id === id);
                 setSelected((prev) => (prev ? { ...prev, status: newStatus } : prev));
+                // right after Approve: if this member can get the welcome message, ask (Send / Not now)
+                if (newStatus === 'approved' && was && welcomeOn) {
+                    const after = { ...was, status: 'approved' };
+                    if (welcomeCheck(after, welcomeCfg).ok) { setWelcomeErr(''); setWelcomeAsk({ member: after, resend: false, fromApprove: true }); }
+                }
                 await fetchData();
             } else {
                 setActionMsg(data.message || 'Could not update status.');
@@ -293,6 +340,23 @@ export default function MembersList() {
                     </div>
                     <div className="tl-wrap">
                         <b className="tl-heading">Status timeline</b>
+                        {welcomeOn && (() => {
+                            const w = welcomeCheck(selected, welcomeCfg);
+                            const sent = selected.welcome_status === 'sent' && selected.welcome_sent_at;
+                            return (
+                                <div className="wl-panel">
+                                    <div className="wl-title">WELCOME MESSAGE</div>
+                                    {sent ? (
+                                        <div className="wl-line"><b>Sent</b> on {fmtDate(selected.welcome_sent_at)}{selected.welcome_sent_by ? ` by ${selected.welcome_sent_by}` : ''}
+                                            <button type="button" className="btn btn-gray btn-sm" disabled={selected.status !== 'approved'} onClick={() => { setWelcomeErr(''); setWelcomeAsk({ member: selected, resend: true }); }}>Send again</button></div>
+                                    ) : (
+                                        <div className="wl-line"><b>{selected.welcome_status === 'failed' ? 'Failed' : 'Not sent'}</b>
+                                            {w.ok ? <button type="button" className="btn btn-green btn-sm" onClick={() => { setWelcomeErr(''); setWelcomeAsk({ member: selected, resend: false }); }}>{selected.welcome_status === 'failed' ? 'Try again' : 'Send welcome message'}</button> : <span className="wl-why">{w.reason}</span>}</div>
+                                    )}
+                                    {selected.welcome_status === 'failed' && selected.welcome_error && <div className="wl-why">{selected.welcome_error}</div>}
+                                </div>
+                            );
+                        })()}
                         <StatusTimeline memberId={selected.id} status={selected.status} />
                     </div>
                     <div style={{ padding: '0 26px 24px', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -386,12 +450,35 @@ export default function MembersList() {
                 .ml-link { border: 0; background: none; color: #2952D1; font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
                 .ml-table { min-width: 680px; }
                 .ml-name { display: flex; align-items: center; gap: 10px; }
+                .wl-panel { padding: 14px 24px; border-top: 1px solid #EAECF0; }
+                .wl-title { font-size: 12px; letter-spacing: .06em; font-weight: 700; color: #667085; margin-bottom: 6px; }
+                .wl-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+                .wl-why { font-size: 13px; color: #667085; }
+                .wl-overlay { position: fixed; inset: 0; z-index: 100; background: rgba(16, 24, 40, .6); display: flex; align-items: center; justify-content: center; padding: 16px; }
+                .wl-modal { background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 12px 32px rgba(16, 24, 40, .25); }
+                .wl-modal h3 { margin: 0 0 10px; font-size: 18px; }
+                .wl-who { margin: 0 0 14px; line-height: 1.6; color: #344054; }
+                .wl-actions { display: flex; gap: 10px; flex-wrap: wrap; }
                 .ml-foot { display: flex; align-items: center; justify-content: flex-end; gap: 24px; padding: 14px 18px; font-size: 13px; color: #475467; flex-wrap: wrap; }
                 .ml-per { display: flex; align-items: center; gap: 8px; }
                 .ml-arrows { display: flex; gap: 6px; }
                 .ml-arrows button { width: 36px; height: 36px; border: 1px solid #E4E7EC; border-radius: 10px; background: #fff; color: #344054; font-size: 18px; line-height: 1; cursor: pointer; }
                 .ml-arrows button:disabled { opacity: .4; cursor: default; }
             `}</style>
+
+            {welcomeAsk && (
+                <div className="wl-overlay" role="dialog" aria-modal="true" aria-label="Welcome message">
+                    <div className="wl-modal">
+                        <h3>{welcomeAsk.fromApprove ? 'Approved. Send the welcome message too?' : welcomeAsk.resend ? 'Send the welcome message again?' : 'Send the welcome message?'}</h3>
+                        <p className="wl-who"><b>{welcomeName(welcomeAsk.member)}</b><br />Membership no. {welcomeAsk.member.membership_no}<br />WhatsApp {welcomeAsk.member.whatsapp_number}</p>
+                        {welcomeErr && <div className="msg msg-err">{welcomeErr}</div>}
+                        <div className="wl-actions">
+                            <button type="button" className="btn btn-green" disabled={welcomeBusy} onClick={sendWelcome}>{welcomeBusy ? 'Sending...' : 'Send welcome message'}</button>
+                            <button type="button" className="btn btn-gray" disabled={welcomeBusy} onClick={() => setWelcomeAsk(null)}>{welcomeAsk.fromApprove ? 'Not now' : 'Cancel'}</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <MemberForm
                 open={formOpen}

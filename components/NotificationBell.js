@@ -23,6 +23,8 @@ export function describeActivity(a) {
         case 'member_restore': return `restored ${who}`;
         case 'member_create': return `added ${a.member_label || 'a new member'}`;
         case 'import': return 'imported a CSV file';
+        case 'welcome_sent': return `sent the welcome message to ${who}`;
+        case 'welcome_failed': return `could not send the welcome message to ${who}`;
         case 'team_add': return `added ${who} to the team`;
         case 'team_deactivate': return `made ${who} inactive`;
         case 'team_activate': return `made ${who} active`;
