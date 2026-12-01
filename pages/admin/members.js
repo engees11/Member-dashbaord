@@ -255,7 +255,12 @@ export default function MembersList() {
     const byStatus = members.filter((m) => inStatus(m, status, ref));
     // typing in the search looks in ALL tabs at once, so nobody has to open each tab to find a member
     const searching = search.trim() !== '';
-    const byTab = searching || tab === 'all' ? byStatus : byStatus.filter((m) => rowType(m) === tab);
+    // chips: besides the 4 old ones, two WELCOME views (only when the welcome message is set up):
+    //   welcome_sent = members who were sent it;  welcome_todo = members who can be sent it now but were not yet (the ones still to do)
+    const welcomeTab = tab === 'welcome_sent' || tab === 'welcome_todo';
+    const wasSent = (m) => m.welcome_status === 'sent' && !!m.welcome_sent_at;
+    const inTab = (m) => (tab === 'welcome_sent' ? wasSent(m) : tab === 'welcome_todo' ? welcomeCheck(m, welcomeCfg).ok : rowType(m) === tab);
+    const byTab = searching || tab === 'all' || (welcomeTab && !welcomeOn) ? byStatus : byStatus.filter(inTab);
     const searched = byTab.filter((m) => matchesSearch(m, search));
     const filtered = sortMembers(applyAddedFilter(searched, added), sort);
 
@@ -265,6 +270,8 @@ export default function MembersList() {
         router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true });
     };
     const allCount = byStatus.length;
+    const welcomeSentCount = welcomeOn ? byStatus.filter(wasSent).length : 0;
+    const welcomeTodoCount = welcomeOn ? byStatus.filter((m) => welcomeCheck(m, welcomeCfg).ok).length : 0;
     const aadhaarCount = byStatus.filter((m) => rowType(m) === 'aadhaar_update').length;
     const detailsCount = byStatus.filter((m) => rowType(m) === 'details_update').length;
     const notSubmittedCount = byStatus.filter((m) => rowType(m) === 'not_submitted').length;
@@ -381,7 +388,7 @@ export default function MembersList() {
                 <div className="table-head" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 14 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            {[['all', `All (${allCount})`], ['aadhaar_update', `Aadhaar Update (${aadhaarCount})`], ['details_update', `Details Update (${detailsCount})`], ['not_submitted', `Not Submitted (${notSubmittedCount})`]].map(([key, label]) => (
+                            {[['all', `All (${allCount})`], ['aadhaar_update', `Aadhaar Update (${aadhaarCount})`], ['details_update', `Details Update (${detailsCount})`], ['not_submitted', `Not Submitted (${notSubmittedCount})`], ...(welcomeOn ? [['welcome_sent', `Welcome sent (${welcomeSentCount})`], ['welcome_todo', `Welcome to send (${welcomeTodoCount})`]] : [])].map(([key, label]) => (
                                 <button key={key} className={!searching && tab === key ? 'btn btn-blue btn-sm' : 'btn btn-gray btn-sm'} onClick={() => { setTab(key); if (searching) clearSearch(); }}>{label}</button>
                             ))}
                         </div>
@@ -421,7 +428,7 @@ export default function MembersList() {
                                         <td><div className="ml-name"><Avatar member={m} size={36} /><span>{fullName(m) || m.email || '-'}{isUnseen(m) && <span className="new-tag">NEW</span>}</span></div></td>
                                         <td>{m.whatsapp_number || '-'}</td>
                                         <td>{m.native_place || '-'}</td>
-                                        <td><span className={`badge b-${m.status}`} style={m.status === 'retired' ? { background: '#F3E8DC', color: '#7A4B1E' } : undefined}>{LABELS[m.status] || m.status}</span>{m.status !== 'retired' && isRetired(m, ref) && <span className="badge" style={{ background: '#FEE4E2', color: '#B42318', marginLeft: 6 }}>Retired</span>}</td>
+                                        <td><span className={`badge b-${m.status}`} style={m.status === 'retired' ? { background: '#F3E8DC', color: '#7A4B1E' } : undefined}>{LABELS[m.status] || m.status}</span>{m.status !== 'retired' && isRetired(m, ref) && <span className="badge" style={{ background: '#FEE4E2', color: '#B42318', marginLeft: 6 }}>Retired</span>}{welcomeOn && wasSent(m) && <span className="wl-tag" title={`Welcome message sent on ${fmtDate(m.welcome_sent_at)}${m.welcome_sent_by ? ` by ${m.welcome_sent_by}` : ''}`}>Welcome sent</span>}{welcomeOn && !wasSent(m) && m.welcome_status === 'failed' && <span className="wl-tag wl-bad" title={m.welcome_error || 'The welcome message failed'}>Welcome failed</span>}</td>
                                         <td style={{ whiteSpace: 'nowrap' }}><div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}><button className="btn btn-blue btn-sm" onClick={() => setSelected(m)}>View</button>{!isRetiredMember(m, ref) && <button className="btn btn-gray btn-sm" onClick={() => { if (confirm(`Mark ${fullName(m) || 'this member'} as Retired?`)) updateStatus(m.id, 'retired'); }}>Retired</button>}</div></td>
                                     </tr>
                                 ))
@@ -450,6 +457,8 @@ export default function MembersList() {
                 .ml-link { border: 0; background: none; color: #2952D1; font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
                 .ml-table { min-width: 680px; }
                 .ml-name { display: flex; align-items: center; gap: 10px; }
+                .wl-tag { display: inline-block; margin-left: 6px; background: #D1FADF; color: #067647; border-radius: 99px; font-size: 11px; font-weight: 700; padding: 4px 10px; white-space: nowrap; }
+                .wl-tag.wl-bad { background: #FEE4E2; color: #B42318; }
                 .wl-panel { padding: 14px 24px; border-top: 1px solid #EAECF0; }
                 .wl-title { font-size: 12px; letter-spacing: .06em; font-weight: 700; color: #667085; margin-bottom: 6px; }
                 .wl-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
