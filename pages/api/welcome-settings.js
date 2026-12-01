@@ -6,7 +6,7 @@ import { sessionProblem } from '../../lib/welcome';
 import { refFromIso } from '../../lib/retired';
 
 // GET  -> { session, from, templateReady }  (anyone logged in)
-// POST { session, from } (admin only) -> saves them
+// POST { session, from } (admin only) -> saves them. "from" can be empty: then every member can get the welcome message.
 export default async function handler(req, res) {
     const user = await requireUser(req);
     if (!user) return res.status(401).json({ success: false, message: 'Unauthorized' });
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     const from = String(body.from || '').trim();
     const problem = sessionProblem(session);
     if (problem) return res.status(400).json({ success: false, message: problem });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !refFromIso(from)) return res.status(400).json({ success: false, message: 'Enter a real start date' });
+    if (from && (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !refFromIso(from))) return res.status(400).json({ success: false, message: 'Enter a real start date, or leave it empty' });
 
     const cur = await getWelcomeSettings();
     if (cur.missingTable) return res.status(500).json({ success: false, message: 'Run supabase/app-settings.sql once in Supabase, then try again.' });

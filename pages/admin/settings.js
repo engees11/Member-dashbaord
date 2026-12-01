@@ -160,15 +160,15 @@ export default function Settings() {
                 {admin && (
                     <section className="st-card">
                         <h2>Welcome message</h2>
-                        <p>Sent on WhatsApp (through 11za) when you approve a member and answer "Send welcome message". Only members added on or after the start date get it, so the old members never do.</p>
+                        <p>Sent on WhatsApp (through 11za) when you approve a member and answer "Send welcome message". Nothing is ever sent without your answer. If you choose a start date, only members added on or after it can get it. Leave the date empty and every member can.</p>
                         {wl.needsSetup && <div className="msg msg-err">One database step is pending: run supabase/app-settings.sql in Supabase.</div>}
                         <div className="st-row"><span>WhatsApp template on the server</span><b>{wl.ready ? 'Ready' : 'Not set up yet (WELCOME_TEMPLATE_NAME in Vercel)'}</b></div>
                         <div className="st-row"><span>Session written in the message</span><input type="text" value={wl.session} maxLength={7} placeholder="2026-27" onChange={(e) => setWl({ ...wl, session: e.target.value })} /></div>
-                        <div className="st-row"><span>Members added on or after</span><input type="date" value={wl.from} onChange={(e) => setWl({ ...wl, from: e.target.value })} /></div>
+                        <div className="st-row"><span>Members added on or after (optional)</span><input type="date" value={wl.from} onChange={(e) => setWl({ ...wl, from: e.target.value })} /></div>
                         <div className="st-row">
                             <span>Save, or send a test to your own number</span>
                             <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                                <button type="button" className="btn btn-blue" disabled={wlBusy || !wl.session || !wl.from} onClick={saveWelcome}>Save</button>
+                                <button type="button" className="btn btn-blue" disabled={wlBusy || !wl.session} onClick={saveWelcome}>Save</button>
                                 <button type="button" className="btn btn-gray" disabled={wlBusy || !wl.ready} onClick={sendWelcomeTest}>Send test to my number</button>
                             </span>
                         </div>
