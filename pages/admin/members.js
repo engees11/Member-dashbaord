@@ -426,7 +426,7 @@ export default function MembersList() {
                                         <td><div className="ml-name"><Avatar member={m} size={36} /><span>{fullName(m) || m.email || '-'}{isUnseen(m) && <span className="new-tag">NEW</span>}</span></div></td>
                                         <td>{m.whatsapp_number || '-'}</td>
                                         <td>{m.native_place || '-'}</td>
-                                        <td><span className={`badge b-${m.status}`} style={m.status === 'retired' ? { background: '#F3E8DC', color: '#7A4B1E' } : undefined}>{LABELS[m.status] || m.status}</span>{m.status !== 'retired' && isRetired(m, ref) && <span className="badge" style={{ background: '#FEE4E2', color: '#B42318', marginLeft: 6 }}>Retired</span>}{welcomeOn && wasSent(m) && <span className="wl-tag" title={`Welcome message sent on ${fmtDate(m.welcome_sent_at)}${m.welcome_sent_by ? ` by ${m.welcome_sent_by}` : ''}`}>Message sent</span>}{welcomeOn && !wasSent(m) && m.welcome_status === 'failed' && <span className="wl-tag wl-bad" title={m.welcome_error || 'The welcome message failed'}>Message failed</span>}</td>
+                                        <td><div className="st-cell"><span className={`badge b-${m.status}`} style={m.status === 'retired' ? { background: '#F3E8DC', color: '#7A4B1E' } : undefined}>{LABELS[m.status] || m.status}</span>{m.status !== 'retired' && isRetired(m, ref) && <span className="badge" style={{ background: '#FEE4E2', color: '#B42318' }}>Retired</span>}{welcomeOn && wasSent(m) && <span className="wl-tag" title={`Welcome message sent on ${fmtDate(m.welcome_sent_at)}${m.welcome_sent_by ? ` by ${m.welcome_sent_by}` : ''}`}>✓ Sent</span>}{welcomeOn && !wasSent(m) && m.welcome_status === 'failed' && <span className="wl-tag wl-bad" title={m.welcome_error || 'The welcome message failed'}>! Failed</span>}</div></td>
                                         <td style={{ whiteSpace: 'nowrap' }}><div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}><button className="btn btn-blue btn-sm" onClick={() => setSelected(m)}>View</button>{!isRetiredMember(m, ref) && <button className="btn btn-gray btn-sm" onClick={() => { if (confirm(`Mark ${fullName(m) || 'this member'} as Retired?`)) updateStatus(m.id, 'retired'); }}>Retired</button>}</div></td>
                                     </tr>
                                 ))
@@ -455,7 +455,8 @@ export default function MembersList() {
                 .ml-link { border: 0; background: none; color: #2952D1; font: inherit; font-weight: 700; cursor: pointer; padding: 0; }
                 .ml-table { min-width: 680px; }
                 .ml-name { display: flex; align-items: center; gap: 10px; }
-                .wl-tag { display: inline-block; margin-left: 6px; background: #D1FADF; color: #067647; border-radius: 99px; font-size: 11px; font-weight: 700; padding: 4px 10px; white-space: nowrap; }
+                .st-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+                .wl-tag { display: inline-block; background: #D1FADF; color: #067647; border-radius: 99px; font-size: 12px; font-weight: 700; padding: 4px 9px; white-space: nowrap; line-height: 1.2; }
                 .wl-tag.wl-bad { background: #FEE4E2; color: #B42318; }
                 .wl-panel { padding: 14px 24px; border-top: 1px solid #EAECF0; }
                 .wl-title { font-size: 12px; letter-spacing: .06em; font-weight: 700; color: #667085; margin-bottom: 6px; }
