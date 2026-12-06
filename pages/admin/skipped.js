@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
+import Link from 'next/link';
 import { authFetch, getToken, getUser } from '../../lib/session';
 import { fmtDate } from '../../lib/format';
 import MemberForm from '../../components/MemberForm';
@@ -99,6 +100,7 @@ export default function Duplicates() {
             </div>
 
             <div className="table-card">
+                <p style={{ margin: '0 0 10px', padding: '0 16px', fontSize: 13, color: '#64748b' }}>These rows were left out of an import because the mobile number was repeated in the same file, was already used by another person, or was not a valid 10-digit number. Use "View in All members" to see who already has that mobile. The Aadhaar number is hidden here (only the last 4 digits show); the downloaded file has the full number.</p>
                 <div className="table-head" style={{ gap: 8, flexWrap: 'wrap' }}>
                     <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>{shown.length} rows</p>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -125,6 +127,7 @@ export default function Duplicates() {
                                         <td>{r.detail || '-'}</td>
                                         <td style={{ whiteSpace: 'nowrap' }}>
                                             <div style={{ display: 'flex', gap: 8, flexWrap: 'nowrap' }}>
+                                                {r.whatsapp_number && <Link href={`/admin/members?status=all&q=${encodeURIComponent(r.whatsapp_number)}`} className="btn btn-gray btn-sm">View in All members</Link>}
                                                 <button className="btn btn-blue btn-sm" onClick={() => setAddFor({ id: r.id, ...skippedToInitial(r) })}>Add as member</button>
                                                 <button className="btn btn-gray btn-sm" onClick={() => remove(r)}>Remove</button>
                                             </div>

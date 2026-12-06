@@ -32,7 +32,7 @@ export default async function handler(req, res) {
 
         const from = req.query.from ? new Date(req.query.from) : new Date(Date.now() - 24 * 3600 * 1000);
         const to = req.query.to ? new Date(req.query.to) : new Date();
-        if (isNaN(from) || isNaN(to)) return res.status(400).json({ success: false, message: 'Invalid date' });
+        if (isNaN(from) || isNaN(to)) return res.status(400).json({ success: false, message: 'Galat date' });
 
         let q = supabase
             .from('member_activity')

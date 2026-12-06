@@ -17,11 +17,11 @@ const STATUS = {
 };
 
 const OTHER_ACTIONS = {
-    login: 'Login kiya',
-    member_create: 'Naya member add kiya',
-    member_delete: 'Member delete kiya',
-    member_restore: 'Member wapas laaya (restore)',
-    import: 'CSV import kiya',
+    login: 'Logged in',
+    member_create: 'Added a new member',
+    member_delete: 'Deleted a member',
+    member_restore: 'Restored a member',
+    import: 'Imported a CSV',
 };
 
 const todayStr = () => {
@@ -31,7 +31,7 @@ const todayStr = () => {
 
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-const fmtDateTime = (iso) => (iso ? `${fmtDate(iso)}, ${fmtTime(iso)}` : 'Kabhi nahi');
+const fmtDateTime = (iso) => (iso ? `${fmtDate(iso)}, ${fmtTime(iso)}` : 'Never');
 
 function StatusPill({ status }) {
     const s = STATUS[status] || { label: status || '-', cls: 'expired' };
@@ -61,9 +61,9 @@ export default function TeamMemberDetail() {
             const res = await authFetch(`/api/team/${id}?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`);
             const json = await res.json();
             if (json.success) setData(json);
-            else setErr(json.message || 'Data load nahi hua');
+            else setErr(json.message || 'Could not load the data');
         } catch (e) {
-            if (e.message !== 'Session expired') setErr('Network error, dobara try karo');
+            if (e.message !== 'Session expired') setErr('Network error, please try again');
         }
         setLoading(false);
     };
@@ -81,10 +81,10 @@ export default function TeamMemberDetail() {
     const act = async (action) => {
         const name = data.member.name;
         const ask = {
-            deactivate: `${name} ka login band karna hai?`,
-            make_admin: `${name} ko admin banana hai? Wo members delete, CSV import aur team manage bhi kar payega.`,
-            make_member: `${name} ko wapas team member banana hai? Admin ke kaam band ho jayenge.`,
-            delete: `${name} ko delete karna hai? Login band ho jayega. Deleted list se wapas la sakte ho.`,
+            deactivate: `Turn off the login for ${name}?`,
+            make_admin: `Make ${name} an admin? They will also be able to delete members, import CSVs and manage the team.`,
+            make_member: `Make ${name} a regular team member again? They will lose the admin permissions.`,
+            delete: `Delete ${name}? Their login will stop working. You can restore them from the Deleted list.`,
         }[action];
         if (ask && !confirm(ask)) return;
         setBusy(true);
@@ -96,7 +96,7 @@ export default function TeamMemberDetail() {
             else if (action === 'delete') router.push('/admin');
             else setData((d) => ({ ...d, member: json.member }));
         } catch (e) {
-            if (e.message !== 'Session expired') setErr('Network error, dobara try karo');
+            if (e.message !== 'Session expired') setErr('Network error, please try again');
         }
         setBusy(false);
     };
@@ -113,7 +113,7 @@ export default function TeamMemberDetail() {
         <div className="td-page">
             <Head><title>{member ? `${member.name} | Team` : 'Team member'}</title></Head>
             <div className="td-detail">
-                <Link href="/admin" className="td-back"><IconArrowLeft size={18} />Team par wapas</Link>
+                <Link href="/admin" className="td-back"><IconArrowLeft size={18} />Back to team</Link>
 
                 {err && <div className="msg msg-err">{err}</div>}
 
@@ -161,7 +161,7 @@ export default function TeamMemberDetail() {
                     </header>
                 )}
 
-                <section className="td-mini-stats" aria-label="Is din ka kaam">
+                <section className="td-mini-stats" aria-label="Work done on this day">
                     <div className="td-mini"><span>{date === todayStr() ? 'Aaj total' : 'Us din total'}</span><b>{loading ? '-' : stats.total}</b></div>
                     <div className="td-mini td-mini-approved"><span>Approved</span><b>{loading ? '-' : stats.approved}</b></div>
                     <div className="td-mini td-mini-rejected"><span>Rejected</span><b>{loading ? '-' : stats.rejected}</b></div>
@@ -202,7 +202,7 @@ export default function TeamMemberDetail() {
                                 {loading ? (
                                     <tr><td colSpan={4} className="empty">Loading...</td></tr>
                                 ) : rows.length === 0 ? (
-                                    <tr><td colSpan={4} className="empty">Is din koi activity nahi mili.</td></tr>
+                                    <tr><td colSpan={4} className="empty">No activity found for this day.</td></tr>
                                 ) : (
                                     rows.map((a) => (
                                         <tr key={a.id}>

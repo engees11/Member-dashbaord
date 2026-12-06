@@ -202,7 +202,7 @@ export default function MembersList() {
     const updateStatus = async (id, newStatus) => {
         let note = '';
         if (newStatus === 'rejected' || newStatus === 'need_review') {
-            const reply = prompt(newStatus === 'rejected' ? 'Reject kyun kar rahe ho? (optional)' : 'Review ki wajah? (optional)', '');
+            const reply = prompt(newStatus === 'rejected' ? 'Reason for rejecting? (optional)' : 'Reason for the review? (optional)', '');
             if (reply === null) return;
             note = reply.trim();
         }

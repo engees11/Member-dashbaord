@@ -117,7 +117,7 @@ export default function Admin() {
             }
         } catch (err) {
             if (err.message !== 'Session expired') {
-                setImportResult({ success: false, message: 'File read ya upload nahi hui: ' + err.message });
+                setImportResult({ success: false, message: 'The file could not be read or uploaded: ' + err.message });
             }
         }
         setImporting(false);
@@ -136,7 +136,7 @@ export default function Admin() {
                             <span className="td-icon-chip td-icon-chip-solid"><IconGrid size={26} /></span>
                             <div>
                                 <h1>Dashboard</h1>
-                                <p>{admin ? 'Members ka status ek jagah' : `Welcome, ${user.name}`}</p>
+                                <p>{admin ? 'Member status at a glance' : `Welcome, ${user.name}`}</p>
                             </div>
                         </div>
                         <div className="td-header-actions">
