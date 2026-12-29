@@ -11,11 +11,10 @@ async function postJson(url, body) {
     return res.json();
 }
 
-// One login for everybody (admin and team): name + mobile number + OTP on WhatsApp.
-// The name is only asked for. Who you are is decided by the mobile number alone.
+// One login for everybody (admin and team): mobile number + OTP on WhatsApp.
+// Who you are is decided by the mobile number alone.
 export default function Home() {
     const router = useRouter();
-    const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
     const [code, setCode] = useState('');
     const [step, setStep] = useState('details'); // 'details' | 'code'
@@ -33,11 +32,10 @@ export default function Home() {
     const sendOtp = async () => {
         setErr('');
         setInfo('');
-        if (!name.trim()) return setErr('Enter your name');
         if (phone.replace(/\D/g, '').length < 10) return setErr('Enter your 10-digit mobile number');
         setLoading(true);
         try {
-            const data = await postJson('/api/otp/send', { name, phone });
+            const data = await postJson('/api/otp/send', { phone });
             if (data.success) {
                 setStep('code');
                 setCode('');
@@ -81,14 +79,6 @@ export default function Home() {
 
                 {step === 'details' ? (
                     <>
-                        <input
-                            type="text"
-                            autoComplete="name"
-                            placeholder="Your name"
-                            value={name}
-                            autoFocus
-                            onChange={(e) => setName(e.target.value)}
-                        />
                         <div className="otp-phone">
                             <span className="otp-cc">+91</span>
                             <input
@@ -99,6 +89,7 @@ export default function Home() {
                                 value={phone}
                                 maxLength={13}
                                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                                autoFocus
                                 onKeyDown={(e) => e.key === 'Enter' && sendOtp()}
                             />
                         </div>
