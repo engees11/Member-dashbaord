@@ -104,6 +104,10 @@ console.log(`Membership form pages       : ${forms.length}`);
 console.log(`READY TO UPLOAD             : ${pages.length} pages for ${safe.size} members`);
 console.log(`Held back                   : ${report.length} pages`);
 count(report, (x) => x.reason).forEach(([k, n]) => console.log(`   ${String(n).padStart(5)}  ${k}`));
+if (db) {
+    const { data } = await db.storage.getBucket(BUCKET);
+    console.log(`Bucket "${BUCKET}"       : ${!data ? 'NOT FOUND' : data.public ? 'PUBLIC - make it private!' : 'found, private (OK)'}`);
+}
 if (!db) console.log('NOTE: keys not set, so names were NOT compared with the live dashboard yet.');
 
 fs.mkdirSync(a.out, { recursive: true });
