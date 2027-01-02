@@ -1,0 +1,7 @@
+{
+  "name": "formview-upload",
+  "private": true,
+  "description": "Only for the scan upload script. Not part of the website.",
+  "type": "module",
+  "dependencies": { "sharp": "^0.34.0" }
+}

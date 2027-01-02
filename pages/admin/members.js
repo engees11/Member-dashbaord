@@ -8,6 +8,7 @@ import Avatar from '../../components/Avatar';
 import { welcomeCheck, welcomeName } from '../../lib/welcome';
 import { fmtAadhaar } from '../../lib/validators';
 import PhotoViewer from '../../components/PhotoViewer';
+import FormViewButton from '../../components/FormViewButton';
 import { sortMembers, applyAddedFilter, isUnseen, matchesSearch, paginate, PAGE_SIZES } from '../../lib/memberFilters';
 import { isRetired, isRetiredMember, ageOn, refFromIso } from '../../lib/retired';
 
@@ -314,7 +315,10 @@ export default function MembersList() {
                             <p>Full record and Aadhaar images{ageOn(selected.birth_date, ref) !== null && ` · Age ${ageOn(selected.birth_date, ref)}${meetingIso ? ` on ${fmtDate(meetingIso)}` : ''}${isRetiredMember(selected, ref) ? ' · Retired' : ''}`}</p>
                             </div>
                         </div>
-                        <button className="btn btn-gray btn-sm" onClick={() => setSelected(null)}>Back</button>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <FormViewButton key={selected.id} member={selected} />
+                            <button className="btn btn-gray btn-sm" onClick={() => setSelected(null)}>Back</button>
+                        </div>
                     </div>
                     {viewPhoto && selected.photo_url && <PhotoViewer url={selected.photo_url} name={fullName(selected)} onClose={() => setViewPhoto(false)} />}
                     <div className="detail-grid">

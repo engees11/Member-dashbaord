@@ -4,6 +4,7 @@ import Head from 'next/head';
 import { authFetch, getToken, getUser } from '../../../lib/session';
 import StatusTimeline from '../../../components/StatusTimeline';
 import MemberForm from '../../../components/MemberForm';
+import FormViewButton from '../../../components/FormViewButton';
 import { fmtDate } from '../../../lib/format';
 
 const LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', expired: 'Expired', new: 'New', need_review: 'Need Review' };
@@ -91,6 +92,7 @@ export default function MemberDetail() {
                 </div>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {member && <button className="btn btn-blue" onClick={() => setFormOpen(true)}>Edit details</button>}
+                    {member && <FormViewButton member={member} className="btn btn-gray" />}
                     <button className="btn btn-gray" onClick={() => router.push(backHref)}>Back to list</button>
                 </div>
             </div>
